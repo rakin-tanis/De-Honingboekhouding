@@ -5,6 +5,8 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use App\Import\CsvReader;
+use SplFileObject;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
@@ -26,6 +28,13 @@ class ImportHarvestsCommand extends Command
             }
 
             $this->info("Successfully imported data from: {$file}");
+
+            $csvReader = new CsvReader($file);
+            $result = $csvReader->read($file);
+
+            foreach ($result as $rowNumber => $row) {
+                echo "Row {$rowNumber}: " . implode(", ", $row) . PHP_EOL;
+            }
         }
 
         if ($hasErrors) {
