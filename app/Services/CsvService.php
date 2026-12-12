@@ -133,7 +133,7 @@ final class CsvService
      */
     private function cleanHeaders(array $row, string $path): array
     {
-        $headers = array_map(static fn(mixed $header): string => strToLower(trim((string) $header)), $row);
+        $headers = array_map(static fn(mixed $header): string => mb_strtolower(trim((string) $header)), $row);
 
         if (str_starts_with($headers[0], self::BOM)) {
             $headers[0] = substr($headers[0], strlen(self::BOM));

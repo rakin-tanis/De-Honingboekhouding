@@ -35,7 +35,8 @@ class ImportHarvestsCommand extends Command
             $headers = $csvService->readHeaders($file);
             $template = $templateService->detectTemplate($headers);
 
-            if ($template == null) {
+            if ($template === null) {
+                $this->error("Template not found for the file: {$file}");
                 $hasErrors = true;
                 continue;
             }

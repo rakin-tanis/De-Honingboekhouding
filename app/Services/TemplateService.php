@@ -21,7 +21,7 @@ class TemplateService
 
     public function generateSignature(array $headers): string
     {
-        $lowerCaseHeaders = array_map('strtolower', $headers);
+        $lowerCaseHeaders = array_map('mb_strtolower', $headers);
         sort($lowerCaseHeaders);
         return hash('sha256', json_encode($lowerCaseHeaders, JSON_THROW_ON_ERROR));
     }

@@ -116,8 +116,8 @@ class CsvTemplateMappingSeeder extends Seeder
                 ['signature' => $templateService->generateSignature($mapping['headers'])],
                 [
                     'name'         => $name,
-                    'headers'      => array_map('strtolower', $mapping['headers']),
-                    'columns'      => array_map('strtolower', $mapping['columns']),
+                    'headers'      => array_map('mb_strtolower', $mapping['headers']),
+                    'columns'      => array_map('mb_strtolower', $mapping['columns']),
                     'default_unit' => $mapping['default_unit'],
                 ],
             );

@@ -27,7 +27,7 @@ final readonly class CsvTemplate
             $mapped[$templateColumnKey] = $row[$templateColumnValue] ?? null;
         }
 
-        if (!array_key_exists('unit', $mapped) || !$mapped['unit'] === null) {
+        if (!array_key_exists('unit', $mapped) || $mapped['unit'] === null) {
             $mapped['unit'] = $this->defaultUnit;
         }
 
