@@ -6,17 +6,20 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use App\Import\CsvReader;
-use SplFileObject;
+use App\Import\CsvTemplateDetector;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
 class ImportHarvestsCommand extends Command
 {
+
     /**
      * Execute the console command.
      */
-    public function handle(): int
-    {
+    public function handle(
+        CsvReader $csvReader,
+        CsvTemplateDetector $detector
+    ): int {
         $files = $this->argument('files');
         $hasErrors = false;
 
@@ -29,12 +32,10 @@ class ImportHarvestsCommand extends Command
 
             $this->info("Successfully imported data from: {$file}");
 
-            $csvReader = new CsvReader($file);
-            $result = $csvReader->read($file);
+            $headers = $csvReader->readHeaders($file);
+            $format = $detector->detect($headers);
+            dump($format);
 
-            foreach ($result as $rowNumber => $row) {
-                echo "Row {$rowNumber}: " . implode(", ", $row) . PHP_EOL;
-            }
         }
 
         if ($hasErrors) {

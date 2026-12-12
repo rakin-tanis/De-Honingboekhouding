@@ -10,6 +10,7 @@ use SplFileObject;
 
 final class CsvReader
 {
+
     /**
      * Candidate delimiters, checked against the header line.
      * Tab MUST be in double quotes: '\t' would be a literal backslash + "t".
@@ -20,15 +21,38 @@ final class CsvReader
     private const BOM = "\xEF\xBB\xBF";
 
     /**
+     * Reads only the header row from a CSV file.
+     *
+     * @return list<string>
+     */
+    public function readHeaders(string $path): array
+    {
+        $this->checkFile($path);
+
+        $file = new SplFileObject($path, 'r');
+
+        $file->setCsvControl($this->detectDelimiter($path), '"', '');
+
+        $headers = $file->fgetcsv();
+
+        if (!is_array($headers)) {
+            throw new RuntimeException(sprintf(
+                'Could not read headers from %s',
+                $path
+            ));
+        }
+
+        return $this->cleanHeaders($headers, $path);
+    }
+
+    /**
      * Reads a CSV file row by row.
      *
      * @return Generator<int, array<string, string>>  line number => [column name => value]
      */
     public function read(string $path): Generator
     {
-        if (! is_file($path) || ! is_readable($path)) {
-            throw new RuntimeException(sprintf('File not found or not readable: %s', $path));
-        }
+        $this->checkFile($path);
 
         $file = new SplFileObject($path, 'r');
         $file->setFlags(
@@ -120,5 +144,12 @@ final class CsvReader
         }
 
         return $headers;
+    }
+
+    private function checkFile(string $path): void
+    {
+        if (! is_file($path) || ! is_readable($path)) {
+            throw new RuntimeException(sprintf('File not found or not readable: %s', $path));
+        }
     }
 }

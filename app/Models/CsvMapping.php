@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use App\Import\CsvTemplate;
 
 class CsvMapping extends Model
 {
@@ -14,5 +15,10 @@ class CsvMapping extends Model
             'headers' => 'array',
             'columns' => 'array',
         ];
+    }
+
+    public function toTemplate(): CsvTemplate
+    {
+        return new CsvTemplate($this->name, $this->columns, $this->default_unit);
     }
 }
