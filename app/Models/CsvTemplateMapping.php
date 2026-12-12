@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Import\CsvTemplate;
+use App\Dto\CsvTemplate;
 
-class CsvMapping extends Model
+class CsvTemplateMapping extends Model
 {
     protected $fillable = ['signature', 'name', 'headers', 'columns', 'default_unit'];
 

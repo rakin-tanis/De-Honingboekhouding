@@ -5,8 +5,8 @@ namespace App\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
-use App\Import\CsvReader;
-use App\Import\CsvTemplateDetector;
+use App\Services\CsvService;
+use App\Services\TemplateService;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
@@ -17,8 +17,8 @@ class ImportHarvestsCommand extends Command
      * Execute the console command.
      */
     public function handle(
-        CsvReader $csvReader,
-        CsvTemplateDetector $detector
+        CsvService $csvService,
+        TemplateService $templateService
     ): int {
         $files = $this->argument('files');
         $hasErrors = false;
@@ -30,12 +30,24 @@ class ImportHarvestsCommand extends Command
                 continue;
             }
 
-            $this->info("Successfully imported data from: {$file}");
+            $this->info("Processing: {$file}");
 
-            $headers = $csvReader->readHeaders($file);
-            $format = $detector->detect($headers);
-            dump($format);
+            $headers = $csvService->readHeaders($file);
+            $template = $templateService->detectTemplate($headers);
 
+            if ($template == null) {
+                $hasErrors = true;
+                continue;
+            }
+
+            $content = $csvService->read($file);
+
+            $data = [];
+            foreach ($content as $row) {
+                $mapped = $template->map($row);
+                $data[] = $mapped;
+            }
+            dump($data[0]);
         }
 
         if ($hasErrors) {
