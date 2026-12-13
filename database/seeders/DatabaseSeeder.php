@@ -15,5 +15,6 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(CsvTemplateMappingSeeder::class);
+        $this->call(ApiarySeeder::class);
     }
 }
