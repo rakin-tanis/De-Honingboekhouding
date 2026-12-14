@@ -4,7 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use App\Models\Apiary;
-use App\Services\ApiaryAliasService;
+use App\Utils\Utils;
 
 class ApiarySeeder extends Seeder
 {
@@ -14,7 +14,9 @@ class ApiarySeeder extends Seeder
       'achter d kerk',
       'A. de Kerk',
       'AdK, Kerk',
-      'Kerkhof'
+      'Kerkhof',
+      'Kerk',
+      'AdK'
     ],
     'Bosrand' => [
       'Bosrand',
@@ -49,7 +51,7 @@ class ApiarySeeder extends Seeder
     ]
   ];
 
-  public function run(ApiaryAliasService $apiaryAliasService): void
+  public function run(): void
   {
 
     foreach (self::ALIASES as $apiary => $aliases) {
@@ -59,7 +61,7 @@ class ApiarySeeder extends Seeder
       );
 
       foreach ($aliases as $alias) {
-        $normalizedAlias = $apiaryAliasService->normalize($alias);
+        $normalizedAlias = Utils::normalizeStr($alias);
         $apiary->aliases()->updateOrCreate(
           ['name' => $normalizedAlias]
         );

@@ -6,25 +6,28 @@ namespace App\Services;
 
 use App\Models\Apiary;
 use App\Models\ApiaryAlias;
+use App\Utils\Utils;
+use InvalidArgumentException;
 
 class ApiaryAliasService
 {
 
   private ?array $aliases = null;
 
-  public function resolveApiary(string $aliasName): Apiary
+  public function resolveApiary(string $aliasName): ?Apiary
   {
     if ($this->aliases === null) {
       $apiaryAliases = ApiaryAlias::with('apiary')->get();
       foreach ($apiaryAliases as $alias) {
-        $this->aliases[$alias->name] = $alias->apiary;
+        $this->aliases[Utils::normalizeStr($alias->name)] = $alias->apiary;
       }
     }
-    return $this->aliases[$this->normalize($aliasName)];
-  }
+    $normalized = Utils::normalizeStr($aliasName);
 
-  public function normalize(string $alias)
-  {
-    return preg_replace('/\s+/', ' ', mb_strtolower(trim($alias)));
+    if (!isset($this->aliases[$normalized])) {
+      throw new InvalidArgumentException("No apiary found with name: " . $aliasName);
+    }
+
+    return $this->aliases[$normalized];
   }
 }

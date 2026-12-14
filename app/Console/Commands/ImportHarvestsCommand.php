@@ -6,7 +6,9 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use App\Services\CsvService;
+use App\Services\HarvestNormalizerService;
 use App\Services\TemplateService;
+use InvalidArgumentException;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
@@ -18,7 +20,8 @@ class ImportHarvestsCommand extends Command
      */
     public function handle(
         CsvService $csvService,
-        TemplateService $templateService
+        TemplateService $templateService,
+        HarvestNormalizerService $harvestNormalizeService
     ): int {
         $files = $this->argument('files');
         $hasErrors = false;
@@ -43,12 +46,33 @@ class ImportHarvestsCommand extends Command
 
             $content = $csvService->read($file);
 
+            $ok = 0;
+            $rejected = 0;
             $data = [];
-            foreach ($content as $row) {
-                $mapped = $template->map($row);
-                $data[] = $mapped;
+            foreach ($content as $line => $row) {
+                $mappedRow = $template->map($row);
+                try {
+                    $harvest = $harvestNormalizeService->normalize($mappedRow);
+                    $ok++;
+                } catch (InvalidArgumentException $e) {
+                    $rejected++;
+                    $errors[] = ['file' => basename($file), 'line' => $line - 1, 'msg' => $e->getMessage()];
+                }
+                $data[] = $harvest->toArray();
             }
-            dump($data[0]);
+
+            $this->info('Harvest Import Results');
+            $this->table(['Date', 'Member', 'Apiary', 'Colony', 'Weight(g)', 'Nectar', 'Quality', 'Notes'], $data);
+            $this->newLine();
+
+            if ($ok > 0) {
+                $this->comment('Total: ' . $ok . ' harvests imported.');
+            }
+            if ($rejected > 0) {
+                $this->comment('Total: ' . $rejected . ' rejected' . ($rejected > 1 ? 's.' : '.'));
+                $this->info('Errors:');
+                $this->table(['File', 'Line', 'Error Message'], $errors);
+            }
         }
 
         if ($hasErrors) {

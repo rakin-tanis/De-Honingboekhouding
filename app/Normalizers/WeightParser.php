@@ -17,7 +17,7 @@ final class WeightParser
     }
 
     if ($value === '0' || $value === '.') {
-      throw new InvalidArgumentException('Invalid weight format: Useless value');
+      throw new InvalidArgumentException('Invalid weight format. Useless value: ' . $value);
     }
 
     // Handle decimal comma
@@ -26,13 +26,13 @@ final class WeightParser
     // Extract unit from value if present
     if (preg_match('/^([\d.]+)\s*(gram|g|kg)?$/i', $value, $matches)) {
       if (count(explode('.', $matches[1])) > 2) {
-        throw new InvalidArgumentException('Invalid weight format: too many decimal points.');
+        throw new InvalidArgumentException('Invalid weight format, too many decimal points: ' . $value);
       }
 
       $numericValue = (float)$matches[1];
       $unitFromValue = isset($matches[2]) ? strtolower($matches[2]) : null;
     } else {
-      throw new InvalidArgumentException('Invalid weight format.');
+      throw new InvalidArgumentException('Invalid weight format: ' . $value);
     }
 
     // Determine the unit to use
@@ -46,7 +46,7 @@ final class WeightParser
       // If no unit is provided, assume kg
       return (int)round($numericValue * 1000);
     } else {
-      throw new InvalidArgumentException('Unknown weight unit.');
+      throw new InvalidArgumentException('Unknown weight unit: ' . $value);
     }
   }
 }
