@@ -6,7 +6,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use App\Services\CsvService;
-use App\Services\HarvestNormalizerService;
+use App\Services\HarvestService;
 use App\Services\TemplateService;
 use InvalidArgumentException;
 
@@ -21,7 +21,7 @@ class ImportHarvestsCommand extends Command
     public function handle(
         CsvService $csvService,
         TemplateService $templateService,
-        HarvestNormalizerService $harvestNormalizeService
+        HarvestService $harvestService
     ): int {
         $files = $this->argument('files');
         $hasErrors = false;
@@ -46,20 +46,12 @@ class ImportHarvestsCommand extends Command
 
             $content = $csvService->read($file);
 
-            $ok = 0;
-            $rejected = 0;
-            $data = [];
-            foreach ($content as $line => $row) {
-                $mappedRow = $templateService->map($template, $row);
-                try {
-                    $harvest = $harvestNormalizeService->normalize($mappedRow);
-                    $ok++;
-                } catch (InvalidArgumentException $e) {
-                    $rejected++;
-                    $errors[] = ['file' => basename($file), 'line' => $line - 1, 'msg' => $e->getMessage()];
-                }
-                $data[] = $harvest->toArray();
-            }
+            [
+                'data' => $data,
+                'ok' => $ok,
+                'rejected' => $rejected,
+                'errors' => $errors
+            ] = $harvestService->import($content, $template, $file);
 
             $this->info('Harvest Import Results');
             $this->table(['Date', 'Member', 'Apiary', 'Colony', 'Weight(g)', 'Nectar', 'Quality', 'Notes'], $data);
