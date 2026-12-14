@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use App\Dto\CsvTemplate;
+use App\Dto\CsvTemplateDto;
 
 class CsvTemplateMapping extends Model
 {
@@ -17,8 +17,8 @@ class CsvTemplateMapping extends Model
         ];
     }
 
-    public function toTemplate(): CsvTemplate
+    public function toTemplate(): CsvTemplateDto
     {
-        return new CsvTemplate($this->name, $this->columns, $this->default_unit);
+        return new CsvTemplateDto($this->name, $this->columns, $this->default_unit);
     }
 }

@@ -50,7 +50,7 @@ class ImportHarvestsCommand extends Command
             $rejected = 0;
             $data = [];
             foreach ($content as $line => $row) {
-                $mappedRow = $template->map($row);
+                $mappedRow = $templateService->map($template, $row);
                 try {
                     $harvest = $harvestNormalizeService->normalize($mappedRow);
                     $ok++;
