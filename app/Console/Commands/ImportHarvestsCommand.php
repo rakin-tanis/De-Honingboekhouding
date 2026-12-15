@@ -48,20 +48,24 @@ class ImportHarvestsCommand extends Command
 
             [
                 'data' => $data,
+                'total' => $total,
                 'ok' => $ok,
+                'inserted' => $inserted,
+                'ignored' => $ignored,
                 'rejected' => $rejected,
-                'errors' => $errors
+                'errors' => $errors,
             ] = $harvestService->import($content, $template, $file);
 
             $this->info('Harvest Import Results');
             $this->table(['Date', 'Member', 'Apiary', 'Colony', 'Weight(g)', 'Nectar', 'Quality', 'Notes'], $data);
             $this->newLine();
 
-            if ($ok > 0) {
-                $this->comment('Total: ' . $ok . ' harvests imported.');
+            $this->comment('Total: ' . $total . ' record.');
+            if ($inserted > 0) {
+                $this->comment($inserted . ' harvest' . ($inserted > 1 ? 's' : '') . ' successfully imported.');
             }
             if ($rejected > 0) {
-                $this->comment('Total: ' . $rejected . ' rejected' . ($rejected > 1 ? 's.' : '.'));
+                $this->comment($rejected . ' rejected' . ($rejected > 1 ? 's.' : '.'));
                 $this->info('Errors:');
                 $this->table(['File', 'Line', 'Error Message'], $errors);
             }

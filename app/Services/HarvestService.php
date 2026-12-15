@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use App\Normalizers\WeightParser;
 use App\Normalizers\DateParser;
@@ -12,7 +13,6 @@ use App\Dto\HarvestDto;
 use App\Utils\Utils;
 use Generator;
 use App\Dto\CsvTemplateDto;
-use App\Models\Harvest;
 
 final class HarvestService
 {
@@ -53,27 +53,40 @@ final class HarvestService
 
   /**
    * @param Generator<int, array<string, string>> $content
-   * @param CsvTemplateDto
+   * @param CsvTemplateDto csvTemplateDto
+   * @param string fileName
    * 
    * @return array
    */
   public function import(Generator $content, CsvTemplateDto $template, string $fileName): array
   {
     $ok = 0;
+    $inserted = 0;
     $rejected = 0;
+    $errors = [];
     $data = [];
+    $buffer = [];
+
     foreach ($content as $line => $row) {
       $mappedRow = $this->templateService->map($template, $row);
+
       try {
         $harvestDto = $this->normalize($mappedRow);
         $ok++;
       } catch (InvalidArgumentException $e) {
         $rejected++;
-        $errors[] = ['line' => $line - 1, 'msg' => $e->getMessage()];
+
+        $errors[] = [
+          'line' => $line - 1,
+          'msg' => $e->getMessage(),
+        ];
+
+        continue;
       }
+
       $data[] = $harvestDto->toArray();
 
-      $harvest = Harvest::create([
+      $buffer[] = [
         'date'            => $harvestDto->date->format('Y-m-d'),
         'member'          => $harvestDto->member,
         'apiary_id'       => $harvestDto->apiary->id,
@@ -83,12 +96,26 @@ final class HarvestService
         'notes'           => $harvestDto->notes,
         'quality'         => $harvestDto->quality,
         'source_file'     => $fileName,
-      ]);
+      ];
 
-      $harvest->save();
-
+      if (count($buffer) >= 500) {
+        $inserted += DB::table('harvests')->insertOrIgnore($buffer);
+        $buffer = [];
+      }
     }
 
-    return ['data' => $data, 'ok' => $ok, 'rejected' => $rejected, 'errors' => $errors];
+    if (!empty($buffer)) {
+      $inserted += DB::table('harvests')->insertOrIgnore($buffer);
+    }
+
+    return [
+      'data' => $data,
+      'total' => $ok + $rejected,
+      'ok' => $ok,
+      'inserted' => $inserted,
+      'ignored' => $ok - $inserted,
+      'rejected' => $rejected,
+      'errors' => $errors,
+    ];
   }
 }
