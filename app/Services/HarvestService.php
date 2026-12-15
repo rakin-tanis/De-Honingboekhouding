@@ -142,7 +142,7 @@ final class HarvestService
             ->pluck('signature');
 
         foreach ($existing as $signature) {
-            $seen[$signature][] = ['line' => $bufferLines[$signature], 'inDB' => true];
+            $seen[$signature][] = ['file' => '-', 'line' => $bufferLines[$signature], 'inDB' => true];
             unset($buffer[$signature]);
         }
 

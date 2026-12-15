@@ -96,9 +96,12 @@ class ImportHarvestsCommand extends Command
         }
 
         $this->newLine();
-        if ($totalRejected > 0) {
-            $this->info('Error Details:');
-            $this->table(['File', 'Line', 'Error Message'], $totalErrors);
+        if ($totalErrors > 0) {
+            $this->info('Error Details(' . count($totalErrors) . '):');
+            $this->table(['File', 'Line', 'Error Message'], collect($totalErrors)->take(20)->all());
+            if ($totalErrors > 20) {
+                $this->info('+' . count($totalErrors) - 20 . ' more');
+            }
         }
 
         if ($hasErrors) {
