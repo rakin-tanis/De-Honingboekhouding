@@ -8,7 +8,6 @@ use Illuminate\Console\Command;
 use App\Services\CsvService;
 use App\Services\HarvestService;
 use App\Services\TemplateService;
-use InvalidArgumentException;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
@@ -25,6 +24,11 @@ class ImportHarvestsCommand extends Command
     ): int {
         $files = $this->argument('files');
         $hasErrors = false;
+        $totalRows = 0;
+        $totalInserted = 0;
+        $totalRejected = 0;
+        $totalErrors = [];
+        $seen = [];
 
         foreach ($files as $file) {
             if (!file_exists($file) || !is_readable($file)) {
@@ -45,30 +49,56 @@ class ImportHarvestsCommand extends Command
             }
 
             $content = $csvService->read($file);
+            $fileName = basename($file);
 
             [
-                'data' => $data,
                 'total' => $total,
-                'ok' => $ok,
                 'inserted' => $inserted,
-                'ignored' => $ignored,
                 'rejected' => $rejected,
                 'errors' => $errors,
-            ] = $harvestService->import($content, $template, $file);
+            ] = $harvestService->import($content, $template, $fileName, $seen);
 
-            $this->info('Harvest Import Results');
-            $this->table(['Date', 'Member', 'Apiary', 'Colony', 'Weight(g)', 'Nectar', 'Quality', 'Notes'], $data);
-            $this->newLine();
+            $totalRows += $total;
+            $totalInserted += $inserted;
+            $totalRejected += $rejected;
+            $totalErrors = [...$totalErrors, ...$errors];
+        }
 
-            $this->comment('Total: ' . $total . ' record.');
-            if ($inserted > 0) {
-                $this->comment($inserted . ' harvest' . ($inserted > 1 ? 's' : '') . ' successfully imported.');
-            }
-            if ($rejected > 0) {
-                $this->comment($rejected . ' rejected' . ($rejected > 1 ? 's.' : '.'));
-                $this->info('Errors:');
-                $this->table(['File', 'Line', 'Error Message'], $errors);
-            }
+        $duplicates = collect($seen)
+            ->filter(fn($records) => count($records) > 1)
+            ->map(function ($records) {
+                $message = count($records) - 1 . ' duplicates record detected: ' . collect($records)
+                    ->filter(fn($_, $key) => $key !== 0)
+                    ->map(fn($record) => "{$record['file']}:{$record['line']}")
+                    ->implode(', ');
+                return [
+                    'file' => $records[0]['file'],
+                    'line' => $records[0]['line'],
+                    'msg'  => $message,
+                ];
+            })
+            ->values()
+            ->all();
+
+        foreach ($duplicates as $dup) {
+            $totalErrors[] = $dup;
+        }
+
+        $this->info('Harvest Import Results');
+        $this->newLine();
+
+        $this->comment('Total: ' . $totalRows . ' record' . ($totalRows > 1 ? 's' : '') . '.');
+        if ($totalInserted > 0) {
+            $this->comment($totalInserted . ' harvest' . ($totalInserted > 1 ? 's' : '') . ' successfully imported.');
+        }
+        if ($totalRejected > 0) {
+            $this->comment($totalRejected . ' rejected' . ($totalRejected > 1 ? 's.' : '.'));
+        }
+
+        $this->newLine();
+        if ($totalRejected > 0) {
+            $this->info('Error Details:');
+            $this->table(['File', 'Line', 'Error Message'], $totalErrors);
         }
 
         if ($hasErrors) {

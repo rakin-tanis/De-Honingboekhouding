@@ -17,105 +17,135 @@ use App\Dto\CsvTemplateDto;
 final class HarvestService
 {
 
-  public function __construct(
-    private WeightParser $weightParser,
-    private DateParser $dateParser,
-    private ApiaryAliasService $apiaryAliasService,
-    private TemplateService $templateService
-  ) {}
+    /** @var array<string, array<int, array{file: string, line: int}>> */
 
-  public function normalize(array $row): HarvestDto
-  {
-    $date = $this->dateParser->parse($row['date']);
-    $member = Utils::normalizeStr($row['member']);
-    $apiary = $this->apiaryAliasService->resolveApiary($row['apiary']);
-    $colony = trim($row['colony']);
-    try {
-      $weightInGrams = $this->weightParser->parse($row['weight'], $row['unit']);
-    } catch (InvalidArgumentException $e) {
-      throw new InvalidArgumentException($e->getMessage(), previous: $e);
+    public function __construct(
+        private WeightParser $weightParser,
+        private DateParser $dateParser,
+        private ApiaryAliasService $apiaryAliasService,
+        private TemplateService $templateService
+    ) {}
+
+    public function normalize(array $row): HarvestDto
+    {
+        $date = $this->dateParser->parse($row['date']);
+        $member = Utils::normalizeStr($row['member']);
+        $apiary = $this->apiaryAliasService->resolveApiary($row['apiary']);
+        $colony = trim($row['colony']);
+        try {
+            $weightInGrams = $this->weightParser->parse($row['weight'], $row['unit']);
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException($e->getMessage(), previous: $e);
+        }
+        $nectar = isset($row['nectar']) ? Utils::normalizeStr($row['nectar']) : null;
+        $quality = isset($row['quality']) ? Utils::normalizeStr($row['quality']) : null;
+        $notes = isset($row['notes']) ? Utils::normalizeStr($row['notes']) : null;
+
+        return new HarvestDto(
+            date: $date,
+            member: $member,
+            apiary: $apiary,
+            colony: $colony,
+            weightInGrams: $weightInGrams,
+            nectar: $nectar,
+            quality: $quality,
+            notes: $notes
+        );
     }
-    $nectar = isset($row['nectar']) ? Utils::normalizeStr($row['nectar']) : null;
-    $quality = isset($row['quality']) ? Utils::normalizeStr($row['quality']) : null;
-    $notes = isset($row['notes']) ? Utils::normalizeStr($row['notes']) : null;
 
-    return new HarvestDto(
-      date: $date,
-      member: $member,
-      apiary: $apiary,
-      colony: $colony,
-      weightInGrams: $weightInGrams,
-      nectar: $nectar,
-      quality: $quality,
-      notes: $notes
-    );
-  }
-
-  /**
-   * @param Generator<int, array<string, string>> $content
-   * @param CsvTemplateDto csvTemplateDto
-   * @param string fileName
-   * 
-   * @return array
-   */
-  public function import(Generator $content, CsvTemplateDto $template, string $fileName): array
-  {
-    $ok = 0;
-    $inserted = 0;
-    $rejected = 0;
-    $errors = [];
-    $data = [];
-    $buffer = [];
-
-    foreach ($content as $line => $row) {
-      $mappedRow = $this->templateService->map($template, $row);
-
-      try {
-        $harvestDto = $this->normalize($mappedRow);
-        $ok++;
-      } catch (InvalidArgumentException $e) {
-        $rejected++;
-
-        $errors[] = [
-          'line' => $line - 1,
-          'msg' => $e->getMessage(),
-        ];
-
-        continue;
-      }
-
-      $data[] = $harvestDto->toArray();
-
-      $buffer[] = [
-        'date'            => $harvestDto->date->format('Y-m-d'),
-        'member'          => $harvestDto->member,
-        'apiary_id'       => $harvestDto->apiary->id,
-        'colony'          => $harvestDto->colony,
-        'weight_in_grams' => $harvestDto->weightInGrams,
-        'nectar'          => $harvestDto->nectar,
-        'notes'           => $harvestDto->notes,
-        'quality'         => $harvestDto->quality,
-        'source_file'     => $fileName,
-      ];
-
-      if (count($buffer) >= 500) {
-        $inserted += DB::table('harvests')->insertOrIgnore($buffer);
+    /**
+     * @param Generator<int, array<string, string>> $content
+     * @param CsvTemplateDto csvTemplateDto
+     * @param string fileName
+     * 
+     * @return array
+     */
+    public function import(Generator $content, CsvTemplateDto $template, string $fileName, array &$seen): array
+    {
+        $ok = 0;
+        $inserted = 0;
+        $rejected = 0;
+        $errors = [];
+        $totalInserted = 0;
         $buffer = [];
-      }
+
+        foreach ($content as $line => $row) {
+            $mappedRow = $this->templateService->map($template, $row);
+
+            try {
+                $harvestDto = $this->normalize($mappedRow);
+                $ok++;
+            } catch (InvalidArgumentException $e) {
+                $rejected++;
+
+                $errors[] = [
+                    'file' => $fileName,
+                    'line' => $line - 1,
+                    'msg' => $e->getMessage(),
+                ];
+
+                continue;
+            }
+
+            $signature = $harvestDto->getSignature();
+            $seen[$signature][] = ['file' => $fileName, 'line' => $line, 'inDB' => false];
+
+            if (count($seen[$signature]) > 1) {
+                continue;
+            }
+
+            $bufferLines[$signature] = $line;
+            $buffer[$signature] = [
+                'date'            => $harvestDto->date->format('Y-m-d'),
+                'member'          => $harvestDto->member,
+                'apiary_id'       => $harvestDto->apiary->id,
+                'colony'          => $harvestDto->colony,
+                'weight_in_grams' => $harvestDto->weightInGrams,
+                'nectar'          => $harvestDto->nectar,
+                'notes'           => $harvestDto->notes,
+                'quality'         => $harvestDto->quality,
+                'source_file'     => $fileName,
+                'signature'       => $signature,
+            ];
+
+            if (count($buffer) >= 500) {
+                $inserted = $this->save($buffer, $bufferLines, $seen);
+                $totalInserted += $inserted;
+                $buffer = [];
+            }
+        }
+
+        if (!empty($buffer)) {
+            $inserted = $this->save($buffer, $bufferLines, $seen);
+            $totalInserted += $inserted;
+            $buffer = [];
+        }
+
+        return [
+            'total' => $ok + $rejected,
+            'inserted' => $totalInserted,
+            'rejected' => $rejected,
+            'errors' => $errors,
+        ];
     }
 
-    if (!empty($buffer)) {
-      $inserted += DB::table('harvests')->insertOrIgnore($buffer);
-    }
+    /**
+     * @param array<string, array<string, mixed>> $buffer
+     * @param array<string, int> $bufferLines
+     * 
+     * @return int
+     */
+    private function save(array $buffer, array $bufferLines, array &$seen): int
+    {
+        $existing = DB::table('harvests')
+            ->whereIn('signature', array_keys($buffer))
+            ->pluck('signature');
 
-    return [
-      'data' => $data,
-      'total' => $ok + $rejected,
-      'ok' => $ok,
-      'inserted' => $inserted,
-      'ignored' => $ok - $inserted,
-      'rejected' => $rejected,
-      'errors' => $errors,
-    ];
-  }
+        foreach ($existing as $signature) {
+            $seen[$signature][] = ['line' => $bufferLines[$signature], 'inDB' => true];
+            unset($buffer[$signature]);
+        }
+
+        return DB::table('harvests')->insertOrIgnore(array_values($buffer));
+    }
 }

@@ -17,6 +17,7 @@ class Harvest extends Model
         'notes',
         'quality',
         'source_file',
+        'signature'
     ];
 
     protected function casts(): array

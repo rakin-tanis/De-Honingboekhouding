@@ -21,6 +21,17 @@ final readonly class HarvestDto
         public ?string $notes
     ) {}
 
+    public function getSignature(): string
+    {
+        return hash('sha256', json_encode([
+            $this->member,
+            $this->colony,
+            $this->apiary->id,
+            $this->date->format('Y-m-d'),
+            $this->weightInGrams,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public function toArray(): array
     {
         return [
