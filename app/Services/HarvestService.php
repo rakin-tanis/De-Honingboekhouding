@@ -13,6 +13,8 @@ use App\Dto\HarvestDto;
 use App\Utils\Utils;
 use Generator;
 use App\Dto\CsvTemplateDto;
+use App\Dto\ErrorDetailDto;
+use RuntimeException;
 
 final class HarvestService
 {
@@ -62,37 +64,32 @@ final class HarvestService
      */
     public function import(Generator $content, CsvTemplateDto $template, string $fileName, array &$seen): array
     {
-        $ok = 0;
-        $inserted = 0;
-        $rejected = 0;
+        $total = 0;
         $errors = [];
         $totalInserted = 0;
         $buffer = [];
+        $bufferLines = [];
 
         foreach ($content as $line => $row) {
+            $total++;
             $mappedRow = $this->templateService->map($template, $row);
 
             try {
                 $harvestDto = $this->normalize($mappedRow);
-                $ok++;
             } catch (InvalidArgumentException $e) {
-                $rejected++;
-
-                $errors[] = [
-                    'file' => $fileName,
-                    'line' => $line - 1,
-                    'msg' => $e->getMessage(),
-                ];
+                $errors[] = new ErrorDetailDto($fileName, $line, $e->getMessage());
 
                 continue;
             }
 
             $signature = $harvestDto->getSignature();
-            $seen[$signature][] = ['file' => $fileName, 'line' => $line, 'inDB' => false];
 
-            if (count($seen[$signature]) > 1) {
+            if (isset($seen[$signature])) {
+                $errors[] = new ErrorDetailDto($fileName, $line, "Duplicate of {$seen[$signature]['file']}:{$seen[$signature]['line']}");
                 continue;
             }
+            $seen[$signature] = ['file' => $fileName, 'line' => $line];
+
 
             $bufferLines[$signature] = $line;
             $buffer[$signature] = [
@@ -109,22 +106,23 @@ final class HarvestService
             ];
 
             if (count($buffer) >= 500) {
-                $inserted = $this->save($buffer, $bufferLines, $seen);
+                [$inserted, $dbDuplicates] = $this->save($buffer, $bufferLines, $fileName);
                 $totalInserted += $inserted;
+                $errors = [...$errors, ...$dbDuplicates];
                 $buffer = [];
             }
         }
 
         if (!empty($buffer)) {
-            $inserted = $this->save($buffer, $bufferLines, $seen);
+            [$inserted, $dbDuplicates] = $this->save($buffer, $bufferLines, $fileName);
             $totalInserted += $inserted;
+            $errors = [...$errors, ...$dbDuplicates];
             $buffer = [];
         }
 
         return [
-            'total' => $ok + $rejected,
+            'total' => $total,
             'inserted' => $totalInserted,
-            'rejected' => $rejected,
             'errors' => $errors,
         ];
     }
@@ -133,19 +131,27 @@ final class HarvestService
      * @param array<string, array<string, mixed>> $buffer
      * @param array<string, int> $bufferLines
      * 
-     * @return int
+     * @return array<int, array<ErrorDetailDto>>
      */
-    private function save(array $buffer, array $bufferLines, array &$seen): int
+    private function save(array $buffer, array $bufferLines, string $fileName): array
     {
+        $duplicates = [];
         $existing = DB::table('harvests')
             ->whereIn('signature', array_keys($buffer))
             ->pluck('signature');
 
         foreach ($existing as $signature) {
-            $seen[$signature][] = ['file' => '-', 'line' => $bufferLines[$signature], 'inDB' => true];
+            $duplicates[] = new ErrorDetailDto($fileName, $bufferLines[$signature], 'Already in database');
             unset($buffer[$signature]);
         }
 
-        return DB::table('harvests')->insertOrIgnore(array_values($buffer));
+        $expected = count($buffer);
+        $inserted = DB::table('harvests')->insertOrIgnore(array_values($buffer));
+
+        if ($inserted !== $expected) {
+            throw new RuntimeException("Expected {$expected} inserts, got {$inserted}.");
+        }
+
+        return [$inserted, $duplicates];
     }
 }

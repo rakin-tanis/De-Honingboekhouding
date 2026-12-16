@@ -78,7 +78,7 @@ final class CsvService
                 continue;
             }
 
-            $lineNumber = $index + 1;
+            $lineNumber = $index + 1; // +1 for headers
 
             if (count($row) !== count($headers)) {
                 throw new RuntimeException(sprintf(

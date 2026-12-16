@@ -26,8 +26,7 @@ class ImportHarvestsCommand extends Command
         $hasErrors = false;
         $totalRows = 0;
         $totalInserted = 0;
-        $totalRejected = 0;
-        $totalErrors = [];
+        $errorDetails = [];
         $seen = [];
 
         foreach ($files as $file) {
@@ -54,60 +53,47 @@ class ImportHarvestsCommand extends Command
             [
                 'total' => $total,
                 'inserted' => $inserted,
-                'rejected' => $rejected,
                 'errors' => $errors,
             ] = $harvestService->import($content, $template, $fileName, $seen);
 
             $totalRows += $total;
             $totalInserted += $inserted;
-            $totalRejected += $rejected;
-            $totalErrors = [...$totalErrors, ...$errors];
+            $errorDetails = [...$errorDetails, ...$errors];
         }
 
-        $duplicates = collect($seen)
-            ->filter(fn($records) => count($records) > 1)
-            ->map(function ($records) {
-                $message = count($records) - 1 . ' duplicates record detected: ' . collect($records)
-                    ->filter(fn($_, $key) => $key !== 0)
-                    ->map(fn($record) => "{$record['file']}:{$record['line']}")
-                    ->implode(', ');
-                return [
-                    'file' => $records[0]['file'],
-                    'line' => $records[0]['line'],
-                    'msg'  => $message,
-                ];
-            })
-            ->values()
-            ->all();
-
-        foreach ($duplicates as $dup) {
-            $totalErrors[] = $dup;
-        }
-
-        $this->info('Harvest Import Results');
-        $this->newLine();
-
-        $this->comment('Total: ' . $totalRows . ' record' . ($totalRows > 1 ? 's' : '') . '.');
-        if ($totalInserted > 0) {
-            $this->comment($totalInserted . ' harvest' . ($totalInserted > 1 ? 's' : '') . ' successfully imported.');
-        }
-        if ($totalRejected > 0) {
-            $this->comment($totalRejected . ' rejected' . ($totalRejected > 1 ? 's.' : '.'));
-        }
-
-        $this->newLine();
-        if ($totalErrors > 0) {
-            $this->info('Error Details(' . count($totalErrors) . '):');
-            $this->table(['File', 'Line', 'Error Message'], collect($totalErrors)->take(20)->all());
-            if ($totalErrors > 20) {
-                $this->info('+' . count($totalErrors) - 20 . ' more');
-            }
-        }
+        $this->report($totalRows, $totalInserted, $errorDetails);
 
         if ($hasErrors) {
             return Command::FAILURE;
         }
 
         return Command::SUCCESS;
+    }
+
+    public function report(int $totalRows, int $totalInserted, array $errorDetails)
+    {
+        $this->info('Harvest Import Results');
+        $this->newLine();
+
+        $this->comment('Total: ' . $totalRows . ' record' . ($totalRows > 1 ? 's' : '') . '.');
+        $this->comment($totalInserted . ' harvest' . ($totalInserted > 1 ? 's' : '') . ' successfully imported.');
+
+        $this->newLine();
+        $errorCount = count($errorDetails);
+        if ($errorCount > 0) {
+            $this->info('Error Details(' . $errorCount . '):');
+            $data = collect($errorDetails)
+                ->sortBy([
+                    ['file', 'asc'],
+                    ['line', 'asc'],
+                ])
+                ->take(20)
+                ->map(fn($e) => $e->toArray())
+                ->all();
+            $this->table(['File', 'Line', 'Error Message'], $data);
+            if ($errorCount > 20) {
+                $this->info('+' . $errorCount - 20 . ' more');
+            }
+        }
     }
 }
