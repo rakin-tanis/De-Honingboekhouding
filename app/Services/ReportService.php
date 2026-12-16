@@ -63,4 +63,14 @@ final class ReportService
             ->pluck('name')
             ->all();
     }
+
+    /** @return list<int> */
+    public function availableYears(): array
+    {
+        return DB::table('harvests')
+            ->selectRaw("DISTINCT CAST(strftime('%Y', date) AS INTEGER) AS year")
+            ->orderByDesc('year')
+            ->pluck('year')
+            ->all();
+    }
 }

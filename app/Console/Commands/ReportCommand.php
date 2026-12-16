@@ -46,7 +46,7 @@ class ReportCommand extends Command
                 ]
             )
             ->all();
-        $this->info('De totale opbrengst per bijenstand van 2025');
+        $this->info('De totale opbrengst per bijenstand per jaar');
         $this->table(['Jaar', 'Bijenstand', 'Gewicht(kg)'], $totalHarvestWeightPerApiaryPerYear);
 
         $this->newLine();
