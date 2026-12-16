@@ -9,15 +9,14 @@ use Illuminate\Support\Facades\DB;
 final class ReportService
 {
     /** @return list<array{year: string, apiary: string, total_grams: int}> */
-    public function getTotalHarvestWeightPerApiaryPerYear(int $year): array
+    public function getTotalHarvestWeightPerApiaryPerYear(): array
     {
         return DB::table('harvests')
             ->join('apiaries', 'apiaries.id', '=', 'harvests.apiary_id')
             ->selectRaw("strftime('%Y', harvests.date) AS year")
             ->addSelect('apiaries.name AS apiary')
             ->selectRaw('SUM(harvests.weight_in_grams) AS total_grams')
-            ->whereBetween('date', ["{$year}-01-01", "{$year}-12-31"])
-            ->groupBy('apiaries.name')
+            ->groupBy('year', 'apiaries.name')
             ->orderByDesc('total_grams')
             ->orderBy('apiary')
             ->get()

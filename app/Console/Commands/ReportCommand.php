@@ -38,7 +38,7 @@ class ReportCommand extends Command
             $year = (int) $option;
         }
 
-        $totalHarvestWeightPerApiaryPerYear = collect($reportService->getTotalHarvestWeightPerApiaryPerYear($year))
+        $totalHarvestWeightPerApiaryPerYear = collect($reportService->getTotalHarvestWeightPerApiaryPerYear())
             ->map(
                 fn ($record) => [
                     ...collect($record)->except('total_grams')->all(),
