@@ -2,18 +2,17 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
-use Illuminate\Console\Command;
 use App\Services\CsvService;
 use App\Services\HarvestService;
 use App\Services\TemplateService;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
+use Illuminate\Console\Command;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
 class ImportHarvestsCommand extends Command
 {
-
     /**
      * Execute the console command.
      */
@@ -30,9 +29,10 @@ class ImportHarvestsCommand extends Command
         $seen = [];
 
         foreach ($files as $file) {
-            if (!file_exists($file) || !is_readable($file)) {
+            if (! file_exists($file) || ! is_readable($file)) {
                 $this->error("File not found or not readable: {$file}");
                 $hasErrors = true;
+
                 continue;
             }
 
@@ -44,6 +44,7 @@ class ImportHarvestsCommand extends Command
             if ($template === null) {
                 $this->error("Template not found for the file: {$file}");
                 $hasErrors = true;
+
                 continue;
             }
 
@@ -75,24 +76,24 @@ class ImportHarvestsCommand extends Command
         $this->info('Harvest Import Results');
         $this->newLine();
 
-        $this->comment('Total: ' . $totalRows . ' record' . ($totalRows > 1 ? 's' : '') . '.');
-        $this->comment($totalInserted . ' harvest' . ($totalInserted > 1 ? 's' : '') . ' successfully imported.');
+        $this->comment('Total: '.$totalRows.' record'.($totalRows > 1 ? 's' : '').'.');
+        $this->comment($totalInserted.' harvest'.($totalInserted > 1 ? 's' : '').' successfully imported.');
 
         $this->newLine();
         $errorCount = count($errorDetails);
         if ($errorCount > 0) {
-            $this->info('Error Details(' . $errorCount . '):');
+            $this->info('Error Details('.$errorCount.'):');
             $data = collect($errorDetails)
                 ->sortBy([
                     ['file', 'asc'],
                     ['line', 'asc'],
                 ])
                 ->take(20)
-                ->map(fn($e) => $e->toArray())
+                ->map(fn ($e) => $e->toArray())
                 ->all();
             $this->table(['File', 'Line', 'Error Message'], $data);
             if ($errorCount > 20) {
-                $this->info('+' . $errorCount - 20 . ' more');
+                $this->info('+'.$errorCount - 20 .' more');
             }
         }
     }

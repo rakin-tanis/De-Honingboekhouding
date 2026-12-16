@@ -10,7 +10,6 @@ use SplFileObject;
 
 final class CsvService
 {
-
     /**
      * Candidate delimiters, checked against the header line.
      * Tab MUST be in double quotes: '\t' would be a literal backslash + "t".
@@ -35,7 +34,7 @@ final class CsvService
 
         $headers = $file->fgetcsv();
 
-        if (!is_array($headers)) {
+        if (! is_array($headers)) {
             throw new RuntimeException(sprintf(
                 'Could not read headers from %s',
                 $path
@@ -48,7 +47,7 @@ final class CsvService
     /**
      * Reads a CSV file row by row.
      *
-     * @return Generator<int, array<string, string>>  line number => [column name => value]
+     * @return Generator<int, array<string, string>> line number => [column name => value]
      */
     public function read(string $path): Generator
     {
@@ -75,6 +74,7 @@ final class CsvService
             // First row is the header: keep it and move on.
             if ($headers === null) {
                 $headers = $this->cleanHeaders($row, $path);
+
                 continue;
             }
 
@@ -90,7 +90,7 @@ final class CsvService
                 ));
             }
 
-            $values = array_map(static fn(mixed $value): string => (string) $value, $row);
+            $values = array_map(static fn (mixed $value): string => (string) $value, $row);
 
             yield $lineNumber => array_combine($headers, $values);
         }
@@ -133,7 +133,7 @@ final class CsvService
      */
     private function cleanHeaders(array $row, string $path): array
     {
-        $headers = array_map(static fn(mixed $header): string => mb_strtolower(trim((string) $header)), $row);
+        $headers = array_map(static fn (mixed $header): string => mb_strtolower(trim((string) $header)), $row);
 
         if (str_starts_with($headers[0], self::BOM)) {
             $headers[0] = substr($headers[0], strlen(self::BOM));

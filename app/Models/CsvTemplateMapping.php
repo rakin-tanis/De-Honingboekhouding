@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use App\Dto\CsvTemplateDto;
+use Illuminate\Database\Eloquent\Model;
 
 class CsvTemplateMapping extends Model
 {

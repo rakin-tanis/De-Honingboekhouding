@@ -2,9 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Services\TemplateService;
 use App\Models\CsvTemplateMapping;
+use App\Services\TemplateService;
+use Illuminate\Database\Seeder;
 
 class CsvTemplateMappingSeeder extends Seeder
 {
@@ -17,15 +17,15 @@ class CsvTemplateMappingSeeder extends Seeder
         'standaard_export' => [
             'headers' => ['Datum', 'Lidnummer', 'Naam', 'Bijenstand', 'VolkID', 'Oogst_KG', 'Dracht', 'Kwaliteit', 'Notities'],
             'columns' => [
-                'date'     => 'Datum',
-                'member'   => 'Naam',
-                'apiary'   => 'Bijenstand',
-                'colony'   => 'VolkID',
-                'weight'   => 'Oogst_KG',
-                'nectar'   => 'Dracht',
-                'notes'    => 'Notities',
+                'date' => 'Datum',
+                'member' => 'Naam',
+                'apiary' => 'Bijenstand',
+                'colony' => 'VolkID',
+                'weight' => 'Oogst_KG',
+                'nectar' => 'Dracht',
+                'notes' => 'Notities',
 
-                'quality'  => 'Kwaliteit',
+                'quality' => 'Kwaliteit',
                 'memberId' => 'Lidnummer',
             ],
             'default_unit' => 'kg',
@@ -33,28 +33,28 @@ class CsvTemplateMappingSeeder extends Seeder
         'oude_stempel' => [
             'headers' => ['Bijenstand', 'VolkNaam', 'Imker', 'OogstDatum', 'Gewicht', 'Eenheid', 'Bloemsoort', 'Bijzonderheden'],
             'columns' => [
-                'date'    => 'OogstDatum',
-                'member'  => 'Imker',
-                'apiary'  => 'Bijenstand',
-                'colony'  => 'VolkNaam',
-                'weight'  => 'Gewicht',
-                'nectar'  => 'Bloemsoort',
-                'notes'   => 'Bijzonderheden',
+                'date' => 'OogstDatum',
+                'member' => 'Imker',
+                'apiary' => 'Bijenstand',
+                'colony' => 'VolkNaam',
+                'weight' => 'Gewicht',
+                'nectar' => 'Bloemsoort',
+                'notes' => 'Bijzonderheden',
 
-                'unit'    => 'Eenheid',
+                'unit' => 'Eenheid',
             ],
             'default_unit' => null,
         ],
         'chaoot_oogst' => [
             'headers' => ['id_volk', 'imker_naam', 'locatie', 'datum_oogst', 'opbrengst', 'honing_type', 'rating', 'opmerking'],
             'columns' => [
-                'date'    => 'datum_oogst',
-                'member'  => 'imker_naam',
-                'apiary'  => 'locatie',
-                'colony'  => 'id_volk',
-                'weight'  => 'opbrengst',
-                'nectar'  => 'honing_type',
-                'notes'   => 'opmerking',
+                'date' => 'datum_oogst',
+                'member' => 'imker_naam',
+                'apiary' => 'locatie',
+                'colony' => 'id_volk',
+                'weight' => 'opbrengst',
+                'nectar' => 'honing_type',
+                'notes' => 'opmerking',
 
                 'quality' => 'rating',
             ],
@@ -63,29 +63,29 @@ class CsvTemplateMappingSeeder extends Seeder
         'export_app' => [
             'headers' => ['MemberName', 'MemberID', 'Apiary', 'HiveIdentifier', 'HarvestDate', 'YieldAmount', 'Unit', 'NectarSource', 'InspectorNotes'],
             'columns' => [
-                'date'       => 'HarvestDate',
-                'member'     => 'MemberName',
-                'apiary'     => 'Apiary',
-                'colony'     => 'HiveIdentifier',
-                'weight'     => 'YieldAmount',
-                'nectar'     => 'NectarSource',
-                'notes'      => 'InspectorNotes',
+                'date' => 'HarvestDate',
+                'member' => 'MemberName',
+                'apiary' => 'Apiary',
+                'colony' => 'HiveIdentifier',
+                'weight' => 'YieldAmount',
+                'nectar' => 'NectarSource',
+                'notes' => 'InspectorNotes',
 
-                'unit'       => 'Unit',
-                'memberId'   => 'MemberID',
+                'unit' => 'Unit',
+                'memberId' => 'MemberID',
             ],
             'default_unit' => null,
         ],
         'backup_tab' => [
             'headers' => ['Lid', 'Stand', 'Volk', 'Datum', 'Kilo', 'Soort', 'Cijfer', 'Extra'],
             'columns' => [
-                'date'    => 'Datum',
-                'member'  => 'Lid',
-                'apiary'  => 'Stand',
-                'colony'  => 'Volk',
-                'weight'  => 'Kilo',
-                'nectar'  => 'Soort',
-                'notes'   => 'Extra',
+                'date' => 'Datum',
+                'member' => 'Lid',
+                'apiary' => 'Stand',
+                'colony' => 'Volk',
+                'weight' => 'Kilo',
+                'nectar' => 'Soort',
+                'notes' => 'Extra',
 
                 'quality' => 'Cijfer',
             ],
@@ -94,15 +94,15 @@ class CsvTemplateMappingSeeder extends Seeder
         'kladblok_mess' => [
             'headers' => ['volk_id', 'standplaats', 'gewicht', 'wanneer', 'wie', 'bloem', 'smaak_score', 'notitie', 'verwerkt_door'],
             'columns' => [
-                'date'        => 'wanneer',
-                'member'      => 'wie',
-                'apiary'      => 'standplaats',
-                'colony'      => 'volk_id',
-                'weight'      => 'gewicht',
-                'nectar'      => 'bloem',
-                'notes'       => 'notitie',
+                'date' => 'wanneer',
+                'member' => 'wie',
+                'apiary' => 'standplaats',
+                'colony' => 'volk_id',
+                'weight' => 'gewicht',
+                'nectar' => 'bloem',
+                'notes' => 'notitie',
 
-                'quality'     => 'smaak_score',
+                'quality' => 'smaak_score',
                 'processedBy' => 'verwerkt_door',
             ],
             'default_unit' => null,
@@ -115,9 +115,9 @@ class CsvTemplateMappingSeeder extends Seeder
             CsvTemplateMapping::updateOrCreate(
                 ['signature' => $templateService->generateSignature($mapping['headers'])],
                 [
-                    'name'         => $name,
-                    'headers'      => array_map('mb_strtolower', $mapping['headers']),
-                    'columns'      => array_map('mb_strtolower', $mapping['columns']),
+                    'name' => $name,
+                    'headers' => array_map('mb_strtolower', $mapping['headers']),
+                    'columns' => array_map('mb_strtolower', $mapping['columns']),
                     'default_unit' => $mapping['default_unit'],
                 ],
             );

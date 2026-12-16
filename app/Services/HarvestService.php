@@ -4,23 +4,20 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\DB;
-use InvalidArgumentException;
-use App\Normalizers\WeightParser;
-use App\Normalizers\DateParser;
-use App\Services\ApiaryAliasService;
-use App\Dto\HarvestDto;
-use App\Utils\Utils;
-use Generator;
 use App\Dto\CsvTemplateDto;
 use App\Dto\ErrorDetailDto;
+use App\Dto\HarvestDto;
+use App\Normalizers\DateParser;
+use App\Normalizers\WeightParser;
+use App\Utils\Utils;
+use Generator;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use RuntimeException;
 
 final class HarvestService
 {
-
     /** @var array<string, array<int, array{file: string, line: int}>> */
-
     public function __construct(
         private WeightParser $weightParser,
         private DateParser $dateParser,
@@ -56,11 +53,9 @@ final class HarvestService
     }
 
     /**
-     * @param Generator<int, array<string, string>> $content
+     * @param  Generator<int, array<string, string>>  $content
      * @param CsvTemplateDto csvTemplateDto
      * @param string fileName
-     * 
-     * @return array
      */
     public function import(Generator $content, CsvTemplateDto $template, string $fileName, array &$seen): array
     {
@@ -86,23 +81,23 @@ final class HarvestService
 
             if (isset($seen[$signature])) {
                 $errors[] = new ErrorDetailDto($fileName, $line, "Duplicate of {$seen[$signature]['file']}:{$seen[$signature]['line']}");
+
                 continue;
             }
             $seen[$signature] = ['file' => $fileName, 'line' => $line];
 
-
             $bufferLines[$signature] = $line;
             $buffer[$signature] = [
-                'date'            => $harvestDto->date->format('Y-m-d'),
-                'member'          => $harvestDto->member,
-                'apiary_id'       => $harvestDto->apiary->id,
-                'colony'          => $harvestDto->colony,
+                'date' => $harvestDto->date->format('Y-m-d'),
+                'member' => $harvestDto->member,
+                'apiary_id' => $harvestDto->apiary->id,
+                'colony' => $harvestDto->colony,
                 'weight_in_grams' => $harvestDto->weightInGrams,
-                'nectar'          => $harvestDto->nectar,
-                'notes'           => $harvestDto->notes,
-                'quality'         => $harvestDto->quality,
-                'source_file'     => $fileName,
-                'signature'       => $signature,
+                'nectar' => $harvestDto->nectar,
+                'notes' => $harvestDto->notes,
+                'quality' => $harvestDto->quality,
+                'source_file' => $fileName,
+                'signature' => $signature,
             ];
 
             if (count($buffer) >= 500) {
@@ -113,7 +108,7 @@ final class HarvestService
             }
         }
 
-        if (!empty($buffer)) {
+        if (! empty($buffer)) {
             [$inserted, $dbDuplicates] = $this->save($buffer, $bufferLines, $fileName);
             $totalInserted += $inserted;
             $errors = [...$errors, ...$dbDuplicates];
@@ -128,9 +123,8 @@ final class HarvestService
     }
 
     /**
-     * @param array<string, array<string, mixed>> $buffer
-     * @param array<string, int> $bufferLines
-     * 
+     * @param  array<string, array<string, mixed>>  $buffer
+     * @param  array<string, int>  $bufferLines
      * @return array<int, array<ErrorDetailDto>>
      */
     private function save(array $buffer, array $bufferLines, string $fileName): array

@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
-use DateTimeImmutable;
 use App\Models\Apiary;
+use DateTimeImmutable;
 
 final readonly class HarvestDto
 {
-
     public function __construct(
         public DateTimeImmutable $date,
         public string $member,
