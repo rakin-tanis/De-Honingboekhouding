@@ -34,5 +34,11 @@ class ReportCommand extends Command
         $totalHarvestWeightPerApiaryPerYear = $harvestService->getTotalHarvestWeightPerApiaryPerYear();
         $this->info('De totale opbrengst per bijenstand per jaar');
         $this->table(['Jaar', 'Bijenstand', 'Gewicht(kg)'], $totalHarvestWeightPerApiaryPerYear);
+
+        $this->newLine();
+
+        $topColonies = $harvestService->topColonies($year);
+        $this->info("De top 5 best presterende volken van {$year}");
+        $this->table(['Member', 'Volk', 'Aantal Oogsten', 'Gewicht(kg)'], $topColonies);
     }
 }

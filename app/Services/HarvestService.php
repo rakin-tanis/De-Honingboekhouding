@@ -202,4 +202,26 @@ final class HarvestService
 
         return $maxYear === null ? null : (int) $maxYear;
     }
+
+    public function topColonies(int $year, int $limit = 5): array
+    {
+        return DB::table('harvests')
+            ->select('member', 'colony')
+            ->selectRaw('COUNT(*) AS harvests, SUM(weight_in_grams) AS total_grams')
+            ->whereBetween('date', ["{$year}-01-01", "{$year}-12-31"])
+            ->groupBy('member', 'colony')
+            ->orderByDesc('total_grams')
+            ->orderBy('member')
+            ->orderBy('colony')
+            ->limit($limit)
+            ->get()
+            ->map(fn ($row) => (array) $row)
+            ->map(
+                fn ($record) => [
+                    ...$record,
+                    'total_grams' => Utils::convertKg($record['total_grams']),
+                ]
+            )
+            ->all();
+    }
 }
