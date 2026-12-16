@@ -178,7 +178,7 @@ final class CsvService
                     Utils::formatName($row->member),
                     $row->apiary,
                     $row->colony,
-                    number_format($row->weight_in_grams / 1000, 3, '.', ''),
+                    Utils::convertKg($row->weight_in_grams),
                     Utils::capitalize($row->nectar ?? ''),
                     Utils::capitalize($row->quality ?? ''),
                     Utils::capitalize($row->notes ?? ''),

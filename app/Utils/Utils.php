@@ -28,4 +28,9 @@ final class Utils
     {
         return mb_convert_case($word, MB_CASE_TITLE, 'UTF-8');
     }
+
+    public static function convertKg(int $gram)
+    {
+        return number_format($gram / 1000, 3, ',', '');
+    }
 }

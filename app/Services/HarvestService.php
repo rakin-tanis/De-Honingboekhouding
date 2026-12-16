@@ -170,4 +170,36 @@ final class HarvestService
             ->orderBy('harvests.id')
             ->lazy(1000);
     }
+
+    /** @return list<array{year: string, apiary: string, harvests: int, total_grams: int}> */
+    public function getTotalHarvestWeightPerApiaryPerYear(): array
+    {
+        return DB::table('harvests')
+            ->join('apiaries', 'apiaries.id', '=', 'harvests.apiary_id')
+            ->selectRaw("strftime('%Y', harvests.date) AS year")
+            ->addSelect('apiaries.name AS apiary')
+            ->selectRaw('SUM(harvests.weight_in_grams) AS total_grams')
+            ->groupBy('year', 'apiaries.name')
+            ->orderBy('year')
+            ->orderBy('total_grams')
+            ->orderBy('apiary')
+            ->get()
+            ->map(fn ($row) => (array) $row)
+            ->map(
+                fn ($record) => [
+                    ...$record,
+                    'total_grams' => Utils::convertKg($record['total_grams']),
+                ]
+            )
+            ->all();
+    }
+
+    public function latestYear(): ?int
+    {
+        $maxYear = DB::table('harvests')
+            ->selectRaw("MAX(strftime('%Y', date)) AS year")
+            ->value('year');
+
+        return $maxYear === null ? null : (int) $maxYear;
+    }
 }
