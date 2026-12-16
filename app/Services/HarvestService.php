@@ -148,4 +148,26 @@ final class HarvestService
 
         return [$inserted, $duplicates];
     }
+
+    public function export()
+    {
+        return DB::table('harvests')
+            ->join('apiaries', 'apiaries.id', '=', 'harvests.apiary_id')
+            ->select(
+                'harvests.date',
+                'harvests.member',
+                'apiaries.name as apiary',
+                'harvests.colony',
+                'harvests.weight_in_grams',
+                'harvests.nectar',
+                'harvests.quality',
+                'harvests.notes'
+            )
+            ->orderBy('harvests.date')
+            ->orderBy('apiaries.name')
+            ->orderBy('harvests.member')
+            ->orderBy('harvests.colony')
+            ->orderBy('harvests.id')
+            ->lazy(1000);
+    }
 }

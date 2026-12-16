@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Utils\Utils;
 use Generator;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\LazyCollection;
 use RuntimeException;
 use SplFileObject;
+use Throwable;
 
 final class CsvService
 {
@@ -150,6 +154,54 @@ final class CsvService
     {
         if (! is_file($path) || ! is_readable($path)) {
             throw new RuntimeException(sprintf('File not found or not readable: %s', $path));
+        }
+    }
+
+    public function write(string $path, LazyCollection $rows): int
+    {
+
+        File::ensureDirectoryExists(dirname($path));
+
+        try {
+            $tempPath = $path.'.tmp';
+            $out = new SplFileObject($tempPath, 'w');
+            $headers = ['Datum', 'Member', 'Bijenstand', 'Volk Id', 'Gewicht(kg)', 'Bloemsoort', 'Kwaliteit', 'Opmerking'];
+            $separator = ',';
+            $enclosure = '"';
+            $escape = '';
+            $out->fputcsv($headers, $separator, $enclosure, $escape);
+
+            $count = 0;
+            foreach ($rows as $row) {
+                $mapped = [
+                    $row->date,
+                    Utils::formatName($row->member),
+                    $row->apiary,
+                    $row->colony,
+                    number_format($row->weight_in_grams / 1000, 3, '.', ''),
+                    Utils::capitalize($row->nectar ?? ''),
+                    Utils::capitalize($row->quality ?? ''),
+                    Utils::capitalize($row->notes ?? ''),
+                ];
+                $out->fputcsv($mapped, $separator, $enclosure, $escape);
+                $count++;
+            }
+
+            $out = null;
+
+            if (! rename($tempPath, $path)) {
+                throw new RuntimeException('Could not rename temporary export file.');
+            }
+
+            return $count;
+        } catch (Throwable $e) {
+            $out = null;
+
+            if (file_exists($tempPath)) {
+                unlink($tempPath);
+            }
+
+            throw $e;
         }
     }
 }
