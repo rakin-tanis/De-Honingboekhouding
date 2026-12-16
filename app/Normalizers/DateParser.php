@@ -36,11 +36,11 @@ final class DateParser
         'december' => 12,
     ];
 
-    const PATTERN1 = '/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/';   // 2025-05-28 | 2025/07/05 | 2025.07.05
+    private const PATTERN1 = '/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/';   // 2025-05-28 | 2025/07/05 | 2025.07.05
 
-    const PATTERN2 = '/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/';   // 02-07-2025 | 20/07/2025 | 6.07.2025
+    private const PATTERN2 = '/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/';   // 02-07-2025 | 20/07/2025 | 6.07.2025
 
-    const PATTERN3 = '/^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})$/i';      // 7 jul 2025 | 14 september 2025 | 10 mei 2025
+    private const PATTERN3 = '/^(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})$/i';      // 7 jul 2025 | 14 september 2025 | 10 mei 2025
 
     public function parse(string $value): DateTimeImmutable
     {
@@ -50,7 +50,7 @@ final class DateParser
             throw new InvalidArgumentException('Date value cannot be empty.');
         }
 
-        if (preg_match($this::PATTERN1, $value, $matches)) {
+        if (preg_match(self::PATTERN1, $value, $matches)) {
             $year = $matches[1];
             $month = $matches[2];
             $day = $matches[3];
@@ -62,7 +62,7 @@ final class DateParser
             return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day));
         }
 
-        if (preg_match($this::PATTERN2, $value, $matches)) {
+        if (preg_match(self::PATTERN2, $value, $matches)) {
             $year = $matches[3];
             $month = $matches[2];
             $day = $matches[1];
@@ -74,12 +74,15 @@ final class DateParser
             return new DateTimeImmutable(sprintf('%04d-%02d-%02d', $year, $month, $day));
         }
 
-        if (preg_match($this::PATTERN3, $value, $matches)) {
+        if (preg_match(self::PATTERN3, $value, $matches)) {
             $day = $matches[1];
             $monthName = $matches[2];
             $year = $matches[3];
 
-            $month = $this::MONTHS[$monthName];
+            if (! isset(self::MONTHS[$monthName])) {
+                throw new InvalidArgumentException("Unknown month: '{$monthName}'");
+            }
+            $month = self::MONTHS[$monthName];
 
             if (! checkdate((int) $month, (int) $day, (int) $year)) {
                 throw new InvalidArgumentException('Invalid date');

@@ -16,10 +16,6 @@ final class WeightParser
             throw new InvalidArgumentException('Weight value cannot be empty.');
         }
 
-        if ($value === '0' || $value === '.') {
-            throw new InvalidArgumentException('Invalid weight format. Useless value: '.$value);
-        }
-
         // Handle decimal comma
         $value = str_replace(',', '.', $value);
 
@@ -39,14 +35,20 @@ final class WeightParser
         $unitToUse = $unitFromValue ?? $unit;
 
         if ($unitToUse === 'g' || $unitToUse === 'gram') {
-            return (int) round($numericValue);
+            $grams = (int) round($numericValue);
         } elseif ($unitToUse === 'kg') {
-            return (int) round($numericValue * 1000);
+            $grams = (int) round($numericValue * 1000);
         } elseif ($unitToUse === null) {
             // If no unit is provided, assume kg
-            return (int) round($numericValue * 1000);
+            $grams = (int) round($numericValue * 1000);
         } else {
             throw new InvalidArgumentException('Unknown weight unit: '.$value);
         }
+
+        if ($grams <= 0) {
+            throw new InvalidArgumentException("Weight must be greater than zero: {$value}");
+        }
+
+        return $grams;
     }
 }

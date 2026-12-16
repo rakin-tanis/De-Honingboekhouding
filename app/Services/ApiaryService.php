@@ -9,13 +9,17 @@ use App\Models\ApiaryAlias;
 use App\Utils\Utils;
 use InvalidArgumentException;
 
-class ApiaryAliasService
+final class ApiaryService
 {
+    /**
+     * @var array<string, Apiary>|null
+     */
     private ?array $aliases = null;
 
-    public function resolveApiary(string $aliasName): ?Apiary
+    public function resolveApiary(string $aliasName): Apiary
     {
         if ($this->aliases === null) {
+            $this->aliases = [];
             $apiaryAliases = ApiaryAlias::with('apiary')->get();
             foreach ($apiaryAliases as $alias) {
                 $this->aliases[Utils::normalizeStr($alias->name)] = $alias->apiary;

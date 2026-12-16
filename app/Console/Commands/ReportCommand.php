@@ -1,8 +1,11 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
-use App\Services\HarvestService;
+use App\Services\ReportService;
+use App\Utils\Utils;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -14,31 +17,64 @@ class ReportCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(HarvestService $harvestService)
+    public function handle(ReportService $reportService): int
     {
-        $year = $this->option('year');
-        if ($year === null) {
-            $year = $harvestService->latestYear();
-            if ($year === null) {
-                $this->error('There is no record. You must import a csv document first.');
+        $option = $this->option('year');
 
-                Command::FAILURE;
+        if ($option === null) {
+            $latest = $reportService->latestYear();
+            if ($latest === null) {
+                $this->error('Er zijn geen gegevens. Importeer eerst een CSV-bestand..');
+
+                return Command::FAILURE;
             }
-        }
-        if (ctype_digit($year) !== 4) {
-            $this->error('Enter a year, please.');
+            $year = $latest;
+        } else {
+            if (! ctype_digit($option) || strlen($option) !== 4) {
+                $this->error('Voer een geldig jaartal in (bijv. 2025).');
 
-            Command::FAILURE;
+                return Command::FAILURE;
+            }
+            $year = (int) $option;
         }
 
-        $totalHarvestWeightPerApiaryPerYear = $harvestService->getTotalHarvestWeightPerApiaryPerYear();
-        $this->info('De totale opbrengst per bijenstand per jaar');
+        $totalHarvestWeightPerApiaryPerYear = collect($reportService->getTotalHarvestWeightPerApiaryPerYear($year))
+            ->map(
+                fn ($record) => [
+                    ...collect($record)->except('total_grams')->all(),
+                    'total_weight_in_kg' => Utils::convertKg($record['total_grams']),
+                ]
+            )
+            ->all();
+        $this->info('De totale opbrengst per bijenstand van 2025');
         $this->table(['Jaar', 'Bijenstand', 'Gewicht(kg)'], $totalHarvestWeightPerApiaryPerYear);
 
         $this->newLine();
 
-        $topColonies = $harvestService->topColonies($year);
+        $topColonies = collect($reportService->getTopColonies($year))
+            ->map(
+                fn ($record) => [
+                    ...collect($record)->except('total_grams')->all(),
+                    'total_weight_in_kg' => Utils::convertKg($record['total_grams']),
+                ]
+            )
+            ->all();
         $this->info("De top 5 best presterende volken van {$year}");
         $this->table(['Member', 'Volk', 'Aantal Oogsten', 'Gewicht(kg)'], $topColonies);
+
+        $this->newLine();
+
+        $membersWithoutHarvests = collect($reportService->getMembersWithoutHarvests($year))
+            ->map(fn ($record) => [$record])
+            ->all();
+        $count = count($membersWithoutHarvests);
+        $this->info('Leden die dit seizoen nog niets hebben aangeleverd');
+        if ($count > 0) {
+            $this->table(["Member ({$count} personen)"], $membersWithoutHarvests);
+        } else {
+            $this->info("\t-Alle leden hebben dit seizoen aangeleverd.");
+        }
+
+        return Command::SUCCESS;
     }
 }

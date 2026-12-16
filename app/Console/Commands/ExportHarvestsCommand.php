@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Services\CsvService;
@@ -16,13 +18,13 @@ class ExportHarvestsCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(CsvService $csvService, HarvestService $harvestService)
+    public function handle(CsvService $csvService, HarvestService $harvestService): int
     {
         $path = $this->argument('path');
         $force = $this->option('force');
 
         if (file_exists($path) && ! $force) {
-            $this->error("File is already exists: {$path}");
+            $this->error("File already exists: {$path}");
 
             return Command::FAILURE;
         }

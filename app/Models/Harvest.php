@@ -9,7 +9,7 @@ class Harvest extends Model
 {
     protected $fillable = [
         'date',
-        'member',
+        'member_id',
         'apiary_id',
         'colony',
         'weight_in_grams',
@@ -31,5 +31,10 @@ class Harvest extends Model
     public function apiary(): BelongsTo
     {
         return $this->belongsTo(Apiary::class);
+    }
+
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
     }
 }

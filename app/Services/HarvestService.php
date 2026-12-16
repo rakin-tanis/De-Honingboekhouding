@@ -12,33 +12,44 @@ use App\Normalizers\WeightParser;
 use App\Utils\Utils;
 use Generator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\LazyCollection;
 use InvalidArgumentException;
 use RuntimeException;
 
 final class HarvestService
 {
-    /** @var array<string, array<int, array{file: string, line: int}>> */
     public function __construct(
         private WeightParser $weightParser,
         private DateParser $dateParser,
-        private ApiaryAliasService $apiaryAliasService,
-        private TemplateService $templateService
+        private ApiaryService $apiaryService,
+        private TemplateService $templateService,
+        private MemberService $memberService
     ) {}
 
     public function normalize(array $row): HarvestDto
     {
-        $date = $this->dateParser->parse($row['date']);
-        $member = Utils::normalizeStr($row['member']);
-        $apiary = $this->apiaryAliasService->resolveApiary($row['apiary']);
-        $colony = trim($row['colony']);
+        foreach (['date', 'member', 'apiary', 'colony', 'weight'] as $field) {
+            if (($row[$field] ?? '') === '') {
+                throw new InvalidArgumentException("Missing required field: {$field}");
+            }
+        }
+
+        try {
+            $date = $this->dateParser->parse($row['date']);
+        } catch (InvalidArgumentException $e) {
+            throw new InvalidArgumentException("date: {$e->getMessage()}", previous: $e);
+        }
         try {
             $weightInGrams = $this->weightParser->parse($row['weight'], $row['unit']);
         } catch (InvalidArgumentException $e) {
-            throw new InvalidArgumentException($e->getMessage(), previous: $e);
+            throw new InvalidArgumentException("weight: {$e->getMessage()}", previous: $e);
         }
-        $nectar = isset($row['nectar']) ? Utils::normalizeStr($row['nectar']) : null;
-        $quality = isset($row['quality']) ? Utils::normalizeStr($row['quality']) : null;
-        $notes = isset($row['notes']) ? Utils::normalizeStr($row['notes']) : null;
+        $colony = trim($row['colony']);
+        $apiary = $this->apiaryService->resolveApiary($row['apiary']);
+        $member = Utils::cleanStr($row['member']);
+        $nectar = isset($row['nectar']) ? Utils::cleanStr($row['nectar']) : null;
+        $quality = isset($row['quality']) ? Utils::cleanStr($row['quality']) : null;
+        $notes = isset($row['notes']) ? Utils::cleanStr($row['notes']) : null;
 
         return new HarvestDto(
             date: $date,
@@ -54,8 +65,8 @@ final class HarvestService
 
     /**
      * @param  Generator<int, array<string, string>>  $content
-     * @param CsvTemplateDto csvTemplateDto
-     * @param string fileName
+     * @param  array<string, array{file: string, line: int}>  &$seen
+     * @return array{total: int, inserted: int, errors: array<ErrorDetailDto>}
      */
     public function import(Generator $content, CsvTemplateDto $template, string $fileName, array &$seen): array
     {
@@ -89,7 +100,7 @@ final class HarvestService
             $bufferLines[$signature] = $line;
             $buffer[$signature] = [
                 'date' => $harvestDto->date->format('Y-m-d'),
-                'member' => $harvestDto->member,
+                'member_id' => $this->memberService->idFor($harvestDto->member),
                 'apiary_id' => $harvestDto->apiary->id,
                 'colony' => $harvestDto->colony,
                 'weight_in_grams' => $harvestDto->weightInGrams,
@@ -105,6 +116,7 @@ final class HarvestService
                 $totalInserted += $inserted;
                 $errors = [...$errors, ...$dbDuplicates];
                 $buffer = [];
+                $bufferLines = [];
             }
         }
 
@@ -113,6 +125,7 @@ final class HarvestService
             $totalInserted += $inserted;
             $errors = [...$errors, ...$dbDuplicates];
             $buffer = [];
+            $bufferLines = [];
         }
 
         return [
@@ -125,7 +138,7 @@ final class HarvestService
     /**
      * @param  array<string, array<string, mixed>>  $buffer
      * @param  array<string, int>  $bufferLines
-     * @return array<int, array<ErrorDetailDto>>
+     * @return array{0: int, 1: array<ErrorDetailDto>}
      */
     private function save(array $buffer, array $bufferLines, string $fileName): array
     {
@@ -149,13 +162,17 @@ final class HarvestService
         return [$inserted, $duplicates];
     }
 
-    public function export()
+    /**
+     * @return LazyCollection<int, \stdClass>
+     */
+    public function export(): LazyCollection
     {
         return DB::table('harvests')
             ->join('apiaries', 'apiaries.id', '=', 'harvests.apiary_id')
+            ->join('members', 'members.id', '=', 'harvests.member_id')
             ->select(
                 'harvests.date',
-                'harvests.member',
+                'members.name as member',
                 'apiaries.name as apiary',
                 'harvests.colony',
                 'harvests.weight_in_grams',
@@ -165,63 +182,9 @@ final class HarvestService
             )
             ->orderBy('harvests.date')
             ->orderBy('apiaries.name')
-            ->orderBy('harvests.member')
+            ->orderBy('members.name')
             ->orderBy('harvests.colony')
             ->orderBy('harvests.id')
             ->lazy(1000);
-    }
-
-    /** @return list<array{year: string, apiary: string, harvests: int, total_grams: int}> */
-    public function getTotalHarvestWeightPerApiaryPerYear(): array
-    {
-        return DB::table('harvests')
-            ->join('apiaries', 'apiaries.id', '=', 'harvests.apiary_id')
-            ->selectRaw("strftime('%Y', harvests.date) AS year")
-            ->addSelect('apiaries.name AS apiary')
-            ->selectRaw('SUM(harvests.weight_in_grams) AS total_grams')
-            ->groupBy('year', 'apiaries.name')
-            ->orderBy('year')
-            ->orderBy('total_grams')
-            ->orderBy('apiary')
-            ->get()
-            ->map(fn ($row) => (array) $row)
-            ->map(
-                fn ($record) => [
-                    ...$record,
-                    'total_grams' => Utils::convertKg($record['total_grams']),
-                ]
-            )
-            ->all();
-    }
-
-    public function latestYear(): ?int
-    {
-        $maxYear = DB::table('harvests')
-            ->selectRaw("MAX(strftime('%Y', date)) AS year")
-            ->value('year');
-
-        return $maxYear === null ? null : (int) $maxYear;
-    }
-
-    public function topColonies(int $year, int $limit = 5): array
-    {
-        return DB::table('harvests')
-            ->select('member', 'colony')
-            ->selectRaw('COUNT(*) AS harvests, SUM(weight_in_grams) AS total_grams')
-            ->whereBetween('date', ["{$year}-01-01", "{$year}-12-31"])
-            ->groupBy('member', 'colony')
-            ->orderByDesc('total_grams')
-            ->orderBy('member')
-            ->orderBy('colony')
-            ->limit($limit)
-            ->get()
-            ->map(fn ($row) => (array) $row)
-            ->map(
-                fn ($record) => [
-                    ...$record,
-                    'total_grams' => Utils::convertKg($record['total_grams']),
-                ]
-            )
-            ->all();
     }
 }

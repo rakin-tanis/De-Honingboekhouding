@@ -12,7 +12,7 @@ final readonly class ErrorDetailDto
         public string $msg
     ) {}
 
-    public function toArray()
+    public function toArray(): array
     {
         return [$this->file, $this->line, $this->msg];
     }

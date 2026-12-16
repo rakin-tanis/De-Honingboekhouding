@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Console\Commands;
 
 use App\Services\CsvService;
@@ -8,6 +10,7 @@ use App\Services\TemplateService;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 #[Signature('honey:import {files* : One or more CSV files to import}')]
 #[Description('Import harvest data from CSV files into the database')]
@@ -51,11 +54,18 @@ class ImportHarvestsCommand extends Command
             $content = $csvService->read($file);
             $fileName = basename($file);
 
-            [
-                'total' => $total,
-                'inserted' => $inserted,
-                'errors' => $errors,
-            ] = $harvestService->import($content, $template, $fileName, $seen);
+            try {
+
+                [
+                    'total' => $total,
+                    'inserted' => $inserted,
+                    'errors' => $errors,
+                ] = $harvestService->import($content, $template, $fileName, $seen);
+            } catch (RuntimeException $e) {
+                $this->error("{$fileName}: {$e->getMessage()}");
+
+                continue;
+            }
 
             $totalRows += $total;
             $totalInserted += $inserted;
@@ -71,7 +81,7 @@ class ImportHarvestsCommand extends Command
         return Command::SUCCESS;
     }
 
-    public function report(int $totalRows, int $totalInserted, array $errorDetails)
+    private function report(int $totalRows, int $totalInserted, array $errorDetails): void
     {
         $this->info('Harvest Import Results');
         $this->newLine();
@@ -93,7 +103,8 @@ class ImportHarvestsCommand extends Command
                 ->all();
             $this->table(['File', 'Line', 'Error Message'], $data);
             if ($errorCount > 20) {
-                $this->info('+'.$errorCount - 20 .' more');
+                $rest = $errorCount - 20;
+                $this->info(" + {$rest} more");
             }
         }
     }

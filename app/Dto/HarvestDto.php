@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Dto;
 
 use App\Models\Apiary;
+use App\Utils\Utils;
 use DateTimeImmutable;
 
 final readonly class HarvestDto
@@ -23,25 +24,11 @@ final readonly class HarvestDto
     public function getSignature(): string
     {
         return hash('sha256', json_encode([
-            $this->member,
+            Utils::normalizeStr($this->member),
             $this->colony,
             $this->apiary->id,
             $this->date->format('Y-m-d'),
             $this->weightInGrams,
         ], JSON_THROW_ON_ERROR));
-    }
-
-    public function toArray(): array
-    {
-        return [
-            'date' => $this->date->format('Y-m-d'),
-            'member' => $this->member,
-            'apiary' => $this->apiary->name,
-            'colony' => $this->colony,
-            'weightInGrams' => $this->weightInGrams,
-            'nectar' => $this->nectar,
-            'quality' => $this->quality,
-            'notes' => $this->notes,
-        ];
     }
 }

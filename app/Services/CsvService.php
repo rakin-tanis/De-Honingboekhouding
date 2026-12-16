@@ -165,7 +165,7 @@ final class CsvService
         try {
             $tempPath = $path.'.tmp';
             $out = new SplFileObject($tempPath, 'w');
-            $headers = ['Datum', 'Member', 'Bijenstand', 'Volk Id', 'Gewicht(kg)', 'Bloemsoort', 'Kwaliteit', 'Opmerking'];
+            $headers = ['Datum', 'Lid', 'Bijenstand', 'Volk Id', 'Gewicht(kg)', 'Bloemsoort', 'Kwaliteit', 'Opmerking'];
             $separator = ',';
             $enclosure = '"';
             $escape = '';
@@ -175,13 +175,13 @@ final class CsvService
             foreach ($rows as $row) {
                 $mapped = [
                     $row->date,
-                    Utils::formatName($row->member),
+                    $row->member,
                     $row->apiary,
                     $row->colony,
                     Utils::convertKg($row->weight_in_grams),
-                    Utils::capitalize($row->nectar ?? ''),
-                    Utils::capitalize($row->quality ?? ''),
-                    Utils::capitalize($row->notes ?? ''),
+                    $row->nectar ?? '',
+                    $row->quality ?? '',
+                    $row->notes ?? '',
                 ];
                 $out->fputcsv($mapped, $separator, $enclosure, $escape);
                 $count++;

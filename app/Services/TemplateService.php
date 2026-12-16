@@ -7,7 +7,7 @@ namespace App\Services;
 use App\Dto\CsvTemplateDto;
 use App\Models\CsvTemplateMapping;
 
-class TemplateService
+final class TemplateService
 {
     /**
      * @param  list<string>  $headers
@@ -32,7 +32,7 @@ class TemplateService
 
     /**
      * @param  array<string, string>  $row  [column name in file => value]
-     * @return array<string, string> [canonical field => value]
+     * @return array<string, ?string> [canonical field => value]
      */
     public function map(CsvTemplateDto $csvTemplateDto, array $row): array
     {

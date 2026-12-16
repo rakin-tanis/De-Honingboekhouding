@@ -50,6 +50,7 @@ final class DateParserTest extends TestCase
             '31-02-2025' => ['31-02-2025', null],
             '2025-13-01' => ['2025-13-01', null],
             '07/2025' => ['07/2025', null],
+            '27 asd 2025' => ['27 asd 2025', null],
         ];
     }
 

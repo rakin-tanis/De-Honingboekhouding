@@ -5,6 +5,10 @@ namespace App\Models;
 use App\Dto\CsvTemplateDto;
 use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property array<string, string> $columns
+ * @property list<string> $headers
+ */
 class CsvTemplateMapping extends Model
 {
     protected $fillable = ['signature', 'name', 'headers', 'columns', 'default_unit'];
